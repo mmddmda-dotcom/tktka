@@ -675,7 +675,7 @@
                 0 0 16px rgba(243, 208, 120, 0.32),
                 inset 0 1px 0 rgba(254, 243, 199, 0.28);
         }
-        .lane-selectable:hover {
+        .mouse-input .lane-selectable:hover {
             border-color: #fef3c7;
             transform: translateY(-2px);
             box-shadow: 0 6px 20px rgba(243, 208, 120, 0.48);
@@ -685,7 +685,7 @@
             cursor: pointer;
             border-color: #d68772 !important;
         }
-        .lane-smash-target:hover {
+        .mouse-input .lane-smash-target:hover {
             border-color: #ffc5aa !important;
         }
 
@@ -695,7 +695,7 @@
             background-image: linear-gradient(180deg, rgba(6, 78, 59, 0.6) 0%, rgba(28, 38, 24, 0.9) 100%) !important;
             box-shadow: 0 0 16px rgba(16, 185, 129, 0.4) !important;
         }
-        .lane-fixed-ally:hover { border-color: #6ee7b7 !important; transform: translateY(-2px); }
+        .mouse-input .lane-fixed-ally:hover { border-color: #6ee7b7 !important; transform: translateY(-2px); }
 
         .lane-fixed-enemy {
             cursor: pointer;
@@ -703,7 +703,7 @@
             background-image: linear-gradient(180deg, rgba(120, 67, 19, 0.58) 0%, rgba(58, 33, 14, 0.92) 100%) !important;
             box-shadow: 0 0 16px rgba(243, 208, 120, 0.45) !important;
         }
-        .lane-fixed-enemy:hover { border-color: #fef08a !important; transform: translateY(-2px); }
+        .mouse-input .lane-fixed-enemy:hover { border-color: #fef08a !important; transform: translateY(-2px); }
 
         .lane-full-dim { opacity: 0.78; cursor: not-allowed; }
 
@@ -806,7 +806,7 @@
             pointer-events: none;
         }
 
-        .lane-card:hover .empty-slot-landing {
+        :is(.mouse-input .lane-card:hover, .lane-card.touch-preview) .empty-slot-landing {
             border-style: dashed;
             border-width: 2px;
             border-color: #f3d078;
@@ -814,11 +814,11 @@
             box-shadow: 0 0 14px rgba(243, 208, 120, 0.48);
         }
 
-        .lane-card:hover .empty-slot-landing .slot-default-marker {
+        :is(.mouse-input .lane-card:hover, .lane-card.touch-preview) .empty-slot-landing .slot-default-marker {
             opacity: 0;
         }
 
-        .lane-card:hover .empty-slot-landing .slot-ghost-preview {
+        :is(.mouse-input .lane-card:hover, .lane-card.touch-preview) .empty-slot-landing .slot-ghost-preview {
             opacity: 0.55;
             transform: scale(0.96);
         }
@@ -1334,7 +1334,7 @@
             background-image: linear-gradient(180deg, rgba(3, 105, 161, 0.52) 0%, rgba(15, 28, 46, 0.92) 100%) !important;
             box-shadow: 0 0 16px rgba(56, 189, 248, 0.45) !important;
         }
-        body.player-theme-blue .lane-fixed-ally:hover {
+        body.player-theme-blue.mouse-input .lane-fixed-ally:hover {
             border-color: #bae6fd !important;
         }
         body.player-theme-blue .empty-slot-fixed {
@@ -2628,6 +2628,18 @@
         #online-nickname { width:100%; padding:10px; text-align:center; font:inherit; }
         .room-player { display:flex; justify-content:space-between; gap:12px; text-align:left; overflow-wrap:anywhere; }
         #join-code { width:100%; padding:10px; text-align:center; font:inherit; text-transform:uppercase; }
+        .lane-card { touch-action: manipulation; }
+        .placement-setting {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-height: 48px;
+            text-align: left;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .placement-setting input { width: 20px; height: 20px; accent-color: #e9c37e; }
+        .placement-setting small { display: block; margin-top: 4px; color: #d8c7ab; }
         dialog.front-card { margin:auto; max-width:calc(100vw - 36px); }
         dialog.front-card:not([open]) { display:none; }
         dialog.front-card::backdrop { background:#0009; }
@@ -2774,7 +2786,7 @@
         .empty-slot-landing:has(.carved-piece) .slot-ghost-preview {
             transform:none;
         }
-        .lane-card:hover .empty-slot-landing:has(.carved-piece) .slot-ghost-preview {
+        :is(.mouse-input .lane-card:hover, .lane-card.touch-preview) .empty-slot-landing:has(.carved-piece) .slot-ghost-preview {
             transform:none;
         }
         body.board-skin-deep_ocean .board-arena { background-size: cover; }
@@ -2910,6 +2922,10 @@
                     <button type="button" class="layout-opt-btn active" data-layout-mode="pad_pc">📟 패드·컴퓨터</button>
                 </div>
 
+        <label class="placement-setting">
+            <input type="checkbox" id="touch-placement-preview">
+            <span>터치로 배치 전 미리보기<small>켜면 같은 줄을 한 번 더 터치해 놓아요.</small></span>
+        </label>
         <button type="button" id="btn-bgm" class="ui-btn">배경음악 켜기</button>
         <button type="button" id="btn-sound" class="ui-btn">효과음 끄기</button>
         <button id="return-home" class="ui-btn">메인화면으로 돌아가기</button>
@@ -3350,6 +3366,31 @@
         /* ============================================================================
            0. 디바이스 레이아웃 비율 관리 (📱 핸드폰 / 📟 패드·컴퓨터)
            ============================================================================ */
+        const placementPreview = document.getElementById('touch-placement-preview');
+        const placementPreviewKey = 'tikatuka_touch_preview_v1';
+        try {
+            placementPreview.checked = localStorage.getItem(placementPreviewKey) === '1';
+        } catch {}
+        placementPreview.addEventListener('change', () => {
+            document.querySelector('.touch-preview')?.classList.remove('touch-preview');
+            try {
+                localStorage.setItem(placementPreviewKey, placementPreview.checked ? '1' : '0');
+            } catch {}
+        });
+
+        // Track the actual input on tablets that also have a mouse.
+        let touchInput = matchMedia('(pointer: coarse)').matches;
+        function updateBoardInput(event) {
+            touchInput = event.pointerType === 'touch';
+            document.body.classList.toggle('mouse-input', !touchInput);
+            const preview = document.querySelector('.touch-preview');
+            if (preview && (!touchInput || !preview.contains(event.target))) {
+                preview.classList.remove('touch-preview');
+            }
+        }
+        document.addEventListener('pointerover', updateBoardInput, true);
+        document.addEventListener('pointerdown', updateBoardInput, true);
+
         const LAYOUT_KEY = 'tikatuka_layout_v1';
 
         function detectDefaultLayoutMode() {
@@ -6338,7 +6379,15 @@
             positionComboGroupBoxes();
 
             document.querySelectorAll('[data-side][data-col]').forEach(el => {
-                el.onclick = () => {
+                el.onclick = event => {
+                    const tapped = event.pointerType ? event.pointerType === 'touch' : touchInput;
+                    if (tapped && placementPreview.checked && el.querySelector('.empty-slot-landing')) {
+                        if (!el.classList.contains('touch-preview')) {
+                            el.classList.add('touch-preview');
+                            return;
+                        }
+                        el.classList.remove('touch-preview');
+                    }
                     const s = el.getAttribute('data-side');
                     const c = Number(el.getAttribute('data-col'));
                     handleBoardColumnClick(s, c);
